@@ -6,7 +6,7 @@ const collections = [
     id: 1,
     title: "SUITS",
     subtitle: "Elegant Cotton Suits for Every Occasion",
-    image: "/images/discoversuit.webp",
+    image: "/images/suits-top.webp",
     icon: "👗",
     slug: "suits",
   },
@@ -14,7 +14,7 @@ const collections = [
     id: 2,
     title: "DOHARS",
     subtitle: "All Season Comfort in Soft Dohars",
-    image: "/images/dohar.jpg",
+    image: "/images/dohar-above.webp",
     icon: "🛏️",
     slug: "dohars",
   },
@@ -22,7 +22,7 @@ const collections = [
     id: 3,
     title: "LEHENGAS",
     subtitle: "Timeless Jaipur Lehengas in Pure Fabrics",
-    image: "/images/saree.jpg",
+    image: "/images/lehenga-bottom-2.webp",
     icon: "🥻",
     slug: "lehengas",
   },
@@ -30,22 +30,17 @@ const collections = [
     id: 4,
     title: "BEDSHEETS",
     subtitle: "Luxury Bedsheets for Extra Comfort",
-    image: "/images/bedsheetoutlet.webp",
+    image: "/images/bedsheet-bottom.webp",
     icon: "❄️",
     slug: "bedsheets",
   },
 ];
 
-function DiscoverCollections({ currentCategory }) {
+function DiscoverCollections() {
   const navigate = useNavigate();
-
-  const filteredCollections = collections.filter(
-    (item) => item.slug !== currentCategory
-  );
 
   return (
     <section className="discover-section">
-      {/* Heading */}
       <div className="discover-heading">
         <div className="discover-title">
           <span>✦</span>
@@ -53,12 +48,13 @@ function DiscoverCollections({ currentCategory }) {
           <span>✦</span>
         </div>
 
-        <p>Explore our handcrafted Jaipuri essentials beyond this collection.</p>
+        <p>
+          Explore our handcrafted Jaipuri essentials beyond this collection.
+        </p>
       </div>
 
-      {/* Cards */}
       <div className="discover-slider">
-        {filteredCollections.map((item) => (
+        {collections.map((item) => (
           <div
             className="discover-card"
             key={item.id}
