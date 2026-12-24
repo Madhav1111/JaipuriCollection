@@ -148,6 +148,12 @@ const verifyRazorpayPayment = async (req, res) => {
     }
 
     if (order.paymentStatus === "paid") {
+      if (order.razorpayPaymentId !== razorpay_payment_id) {
+        return res.status(400).json({
+          message: "Payment does not match this order.",
+        });
+      }
+
       return res.json({
         message: "Payment already verified.",
         orderId: order._id,
@@ -169,6 +175,24 @@ const verifyRazorpayPayment = async (req, res) => {
     if (!signatureIsValid) {
       return res.status(400).json({
         message: "Invalid payment signature.",
+      });
+    }
+
+    // Fetch actual payment details from Razorpay
+    const payment = await razorpay.payments.fetch(
+      razorpay_payment_id
+    );
+
+    const expectedAmount = Math.round(order.subtotal * 100);
+
+    if (
+      payment.order_id !== razorpay_order_id ||
+      payment.amount !== expectedAmount ||
+      payment.currency !== "INR" ||
+      payment.status !== "captured"
+    ) {
+      return res.status(400).json({
+        message: "Payment details could not be verified.",
       });
     }
 

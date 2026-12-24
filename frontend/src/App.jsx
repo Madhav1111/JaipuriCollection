@@ -15,6 +15,7 @@ import Trending from "./admin/pages/Trending";
 import ProductDetails from "./admin/pages/ProductDetails";
 import EditProductDetails from "./admin/pages/EditProductDetails";
 import VipHome from "./vip/pages/VipHome";
+import OrderSuccess from "./pages/OrderSuccess";
 
 function App() {
   return (
@@ -38,6 +39,7 @@ function App() {
           element={<EditProductDetails />}
         />
         <Route path="/vip" element={<VipHome />} />
+        <Route path="/order-success" element={<OrderSuccess />} />
       </Routes>
     </BrowserRouter>
   );

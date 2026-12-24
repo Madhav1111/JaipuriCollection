@@ -1,5 +1,8 @@
 import { useState } from "react";
 import { useCart } from "../../context/useCart";
+import API from "../../api/api";
+import { useNavigate } from "react-router-dom";
+import { useRazorpay } from "react-razorpay";
 import "./OrderReview.css";
 function OrderReview({
   cart,
@@ -11,15 +14,16 @@ function OrderReview({
 }) {
   const [showOrderSummary, setShowOrderSummary] = useState(true);
   const [itemToRemove, setItemToRemove] = useState(null);
-  const { updateQuantity, removeItem } = useCart();
+  const { updateQuantity, removeItem, clearCart } = useCart();
+  const navigate = useNavigate();
+  const { Razorpay, isLoading } = useRazorpay();
+
+  const [isProcessing, setIsProcessing] = useState(false);
   const subtotal = cart.reduce(
     (total, item) => total + item.price * item.quantity,
-    0
+    0,
   );
-  const totalItems = cart.reduce(
-    (total, item) => total + item.quantity,
-    0
-  );
+  const totalItems = cart.reduce((total, item) => total + item.quantity, 0);
   const formatPrice = (price) =>
     `₹${Number(price || 0).toLocaleString("en-IN")}`;
   const getItemId = (item) => item.id || item._id;
@@ -45,6 +49,104 @@ function OrderReview({
     window.scrollTo(0, 0);
     window.location.href = `/product/${productId}`;
   };
+  const handlePlaceOrder = async () => {
+    if (!address || cart.length === 0 || isProcessing) return;
+
+    setIsProcessing(true);
+
+    const orderData = {
+      items: cart.map((item) => ({
+        productId: item._id || item.id,
+        quantity: item.quantity,
+        selectedSize: item.selectedSize || "",
+      })),
+      deliveryAddress: address,
+    };
+
+    try {
+      // Cash on Delivery
+      if (paymentMethod === "cod") {
+        const response = await API.post("/orders/cod", orderData);
+
+        clearCart();
+        navigate("/order-success", {
+          state: {
+            orderId: response.data.orderId,
+            paymentMethod: "cod",
+            amount: response.data.subtotal,
+          },
+        });
+
+        return;
+      }
+
+      // Create Razorpay order
+      const response = await API.post(
+        "/orders/create-razorpay-order",
+        orderData,
+      );
+
+      const { razorpayOrderId, amount, currency, keyId } = response.data;
+
+      const options = {
+        key: keyId,
+        amount,
+        currency,
+        name: "Jaipuri Collections",
+        description: "Order Payment",
+        order_id: razorpayOrderId,
+        prefill: {
+          name: address.fullName,
+          email: address.email,
+          contact: address.phone,
+        },
+        theme: {
+          color: "#7a233b",
+        },
+        handler: async (paymentResponse) => {
+          try {
+            const verification = await API.post(
+              "/orders/verify-payment",
+              paymentResponse,
+            );
+
+            clearCart();
+
+            navigate("/order-success", {
+              state: {
+                orderId: verification.data.orderId,
+                paymentMethod: "upi",
+                amount: amount / 100,
+              },
+            });
+          } catch (error) {
+            console.error("Payment verification failed:", error);
+            alert(
+              "Payment verification failed. Please contact support before retrying.",
+            );
+          } finally {
+            setIsProcessing(false);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setIsProcessing(false);
+          },
+        },
+      };
+
+      const razorpay = new Razorpay(options);
+      razorpay.open();
+    } catch (error) {
+      console.error("Order error:", error);
+      alert(
+        error.response?.data?.message ||
+          "Unable to process your order. Please try again.",
+      );
+      setIsProcessing(false);
+    }
+  };
+
   const paymentMethods = [
     {
       value: "upi",
@@ -211,8 +313,8 @@ function OrderReview({
             <strong>{address.fullName}</strong>
             <p>
               {address.address}
-              {address.locality ? `, ${address.locality}` : ""}
-              , {address.city}, {address.state} - {address.pincode}
+              {address.locality ? `, ${address.locality}` : ""}, {address.city},{" "}
+              {address.state} - {address.pincode}
             </p>
             <p>
               {address.phone}
@@ -225,9 +327,7 @@ function OrderReview({
             )}
           </div>
         ) : (
-          <div className="review-no-address">
-            No saved address
-          </div>
+          <div className="review-no-address">No saved address</div>
         )}
       </section>
       {/* Offers */}
@@ -288,20 +388,16 @@ function OrderReview({
       <button
         type="button"
         className="review-place-order"
-        disabled={!address || cart.length === 0}
-        onClick={() => {
-          alert(
-            "Payment and order processing will be connected next."
-          );
-        }}
+        disabled={!address || cart.length === 0 || isProcessing || isLoading}
+        onClick={handlePlaceOrder}
       >
-        {paymentMethod === "cod"
-          ? `Place Order · ${formatPrice(subtotal)}`
-          : `Continue to Payment · ${formatPrice(subtotal)}`}
+        {isProcessing
+          ? "Processing..."
+          : paymentMethod === "cod"
+            ? `Place Order · ${formatPrice(subtotal)}`
+            : `Continue to Payment · ${formatPrice(subtotal)}`}
       </button>
-      <p className="review-secure-note">
-        Your order details are protected.
-      </p>
+      <p className="review-secure-note">Your order details are protected.</p>
       {/* Remove confirmation bottom sheet */}
       {itemToRemove && (
         <div
@@ -363,9 +459,7 @@ function OrderReview({
                 </div>
               </div>
               <strong className="review-remove-price">
-                {formatPrice(
-                  itemToRemove.price * itemToRemove.quantity
-                )}
+                {formatPrice(itemToRemove.price * itemToRemove.quantity)}
               </strong>
             </div>
             <button
