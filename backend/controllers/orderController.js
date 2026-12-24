@@ -1,0 +1,232 @@
+const Razorpay = require("razorpay");
+const crypto = require("crypto");
+
+const Product = require("../models/Product");
+const Order = require("../models/Order");
+
+// Razorpay instance
+const razorpay = new Razorpay({
+  key_id: process.env.RAZORPAY_KEY_ID,
+  key_secret: process.env.RAZORPAY_KEY_SECRET,
+});
+
+// Validate delivery address
+const validateAddress = (address) => {
+  return (
+    address &&
+    address.fullName?.trim() &&
+    address.phone?.trim() &&
+    address.pincode?.trim() &&
+    address.address?.trim() &&
+    address.city?.trim() &&
+    address.state?.trim()
+  );
+};
+
+// Calculate prices using MongoDB product records
+const getOrderItems = async (items) => {
+  if (!Array.isArray(items) || items.length === 0) {
+    throw new Error("Your cart is empty.");
+  }
+
+  const orderItems = [];
+  let subtotal = 0;
+
+  for (const item of items) {
+    const productId = item.productId || item.id || item._id;
+    const quantity = Number(item.quantity);
+
+    if (
+      !productId ||
+      !Number.isInteger(quantity) ||
+      quantity < 1 ||
+      quantity > 20
+    ) {
+      throw new Error("Invalid product or quantity.");
+    }
+
+    const product = await Product.findById(productId);
+
+    if (!product || !product.active) {
+      throw new Error("A product in your cart is unavailable.");
+    }
+
+    const price = Number(product.price);
+
+    if (!Number.isFinite(price) || price <= 0) {
+      throw new Error("Invalid product price.");
+    }
+
+    const itemTotal = price * quantity;
+    subtotal += itemTotal;
+
+    orderItems.push({
+      productId: product._id,
+      name: product.name,
+      price,
+      quantity,
+      selectedSize: item.selectedSize || "",
+      image: product.images?.[0] || "",
+    });
+  }
+
+  return { orderItems, subtotal };
+};
+
+// Create Razorpay order
+const createRazorpayOrder = async (req, res) => {
+  try {
+    const { items, deliveryAddress } = req.body;
+
+    if (!validateAddress(deliveryAddress)) {
+      return res.status(400).json({
+        message: "Please provide a complete delivery address.",
+      });
+    }
+
+    const { orderItems, subtotal } = await getOrderItems(items);
+
+    const razorpayOrder = await razorpay.orders.create({
+      amount: Math.round(subtotal * 100),
+      currency: "INR",
+      receipt: `jc_${Date.now()}`,
+    });
+
+    const order = await Order.create({
+      razorpayOrderId: razorpayOrder.id,
+      paymentMethod: "upi",
+      paymentStatus: "created",
+      items: orderItems,
+      deliveryAddress,
+      subtotal,
+    });
+
+    return res.status(201).json({
+      message: "Payment order created successfully.",
+      orderId: order._id,
+      razorpayOrderId: razorpayOrder.id,
+      amount: razorpayOrder.amount,
+      currency: razorpayOrder.currency,
+      keyId: process.env.RAZORPAY_KEY_ID,
+    });
+  } catch (error) {
+    console.error("Create Razorpay order error:", error);
+
+    return res.status(500).json({
+      message: error.message || "Unable to create payment order.",
+    });
+  }
+};
+
+// Verify Razorpay payment
+const verifyRazorpayPayment = async (req, res) => {
+  try {
+    const {
+      razorpay_order_id,
+      razorpay_payment_id,
+      razorpay_signature,
+    } = req.body;
+
+    if (
+      !razorpay_order_id ||
+      !razorpay_payment_id ||
+      !razorpay_signature
+    ) {
+      return res.status(400).json({
+        message: "Payment verification details are missing.",
+      });
+    }
+
+    const order = await Order.findOne({
+      razorpayOrderId: razorpay_order_id,
+    });
+
+    if (!order) {
+      return res.status(404).json({
+        message: "Order not found.",
+      });
+    }
+
+    if (order.paymentStatus === "paid") {
+      return res.json({
+        message: "Payment already verified.",
+        orderId: order._id,
+      });
+    }
+
+    const generatedSignature = crypto
+      .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+      .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+      .digest("hex");
+
+    const signatureBuffer = Buffer.from(generatedSignature);
+    const receivedBuffer = Buffer.from(razorpay_signature);
+
+    const signatureIsValid =
+      signatureBuffer.length === receivedBuffer.length &&
+      crypto.timingSafeEqual(signatureBuffer, receivedBuffer);
+
+    if (!signatureIsValid) {
+      return res.status(400).json({
+        message: "Invalid payment signature.",
+      });
+    }
+
+    order.razorpayPaymentId = razorpay_payment_id;
+    order.paymentStatus = "paid";
+
+    await order.save();
+
+    return res.json({
+      message: "Payment verified successfully.",
+      orderId: order._id,
+    });
+  } catch (error) {
+    console.error("Payment verification error:", error);
+
+    return res.status(500).json({
+      message: "Payment verification failed.",
+    });
+  }
+};
+
+// Create Cash on Delivery order
+const createCodOrder = async (req, res) => {
+  try {
+    const { items, deliveryAddress } = req.body;
+
+    if (!validateAddress(deliveryAddress)) {
+      return res.status(400).json({
+        message: "Please provide a complete delivery address.",
+      });
+    }
+
+    const { orderItems, subtotal } = await getOrderItems(items);
+
+    const order = await Order.create({
+      paymentMethod: "cod",
+      paymentStatus: "cod",
+      items: orderItems,
+      deliveryAddress,
+      subtotal,
+    });
+
+    return res.status(201).json({
+      message: "Cash on Delivery order placed successfully.",
+      orderId: order._id,
+      subtotal: order.subtotal,
+    });
+  } catch (error) {
+    console.error("COD order error:", error);
+
+    return res.status(500).json({
+      message: error.message || "Unable to place your order.",
+    });
+  }
+};
+
+module.exports = {
+  createRazorpayOrder,
+  verifyRazorpayPayment,
+  createCodOrder,
+};

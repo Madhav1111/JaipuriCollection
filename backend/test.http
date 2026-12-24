@@ -1,0 +1,24 @@
+### Create Razorpay Order
+
+POST http://localhost:9000/api/orders/create-razorpay-order
+Content-Type: application/json
+
+{
+  "items": [
+    {
+      "productId": "6a91a3597208b9f87791baf1",
+      "quantity": 1
+    }
+  ],
+  "deliveryAddress": {
+    "fullName": "Test Customer",
+    "phone": "9876543210",
+    "pincode": "141001",
+    "address": "Test Street",
+    "locality": "Model Town",
+    "city": "Ludhiana",
+    "state": "Punjab",
+    "email": "test@example.com",
+    "addressType": "Home"
+  }
+}
