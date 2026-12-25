@@ -69,13 +69,8 @@ function OrderReview({
         const response = await API.post("/orders/cod", orderData);
 
         clearCart();
-        navigate("/order-success", {
-          state: {
-            orderId: response.data.orderId,
-            paymentMethod: "cod",
-            amount: response.data.subtotal,
-          },
-        });
+
+        navigate(`/order-success/${response.data.orderId}`);
 
         return;
       }
@@ -111,14 +106,7 @@ function OrderReview({
             );
 
             clearCart();
-
-            navigate("/order-success", {
-              state: {
-                orderId: verification.data.orderId,
-                paymentMethod: "upi",
-                amount: amount / 100,
-              },
-            });
+            navigate(`/order-success/${verification.data.orderId}`);
           } catch (error) {
             console.error("Payment verification failed:", error);
             alert(

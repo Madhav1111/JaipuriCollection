@@ -39,7 +39,7 @@ function App() {
           element={<EditProductDetails />}
         />
         <Route path="/vip" element={<VipHome />} />
-        <Route path="/order-success" element={<OrderSuccess />} />
+        <Route path="/order-success/:orderId" element={<OrderSuccess />} />
       </Routes>
     </BrowserRouter>
   );

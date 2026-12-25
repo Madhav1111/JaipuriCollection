@@ -1,4 +1,5 @@
 ### Create Razorpay Order
+GET http://localhost:9000/api/orders/6b2d576049f86f99a43ce7cc
 
 POST http://localhost:9000/api/orders/create-razorpay-order
 Content-Type: application/json

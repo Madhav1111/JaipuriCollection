@@ -249,8 +249,40 @@ const createCodOrder = async (req, res) => {
   }
 };
 
+// Get order details by ID
+const getOrderById = async (req, res) => {
+  try {
+    const { orderId } = req.params;
+
+    if (!orderId || !/^[0-9a-fA-F]{24}$/.test(orderId)) {
+      return res.status(400).json({
+        message: "Invalid order ID.",
+      });
+    }
+
+    const order = await Order.findById(orderId).select("-__v");
+
+    if (!order) {
+      return res.status(404).json({
+        message: "Order not found.",
+      });
+    }
+
+    return res.status(200).json({
+      order,
+    });
+  } catch (error) {
+    console.error("Get order error:", error);
+
+    return res.status(500).json({
+      message: "Unable to retrieve order details.",
+    });
+  }
+};
+
 module.exports = {
   createRazorpayOrder,
   verifyRazorpayPayment,
   createCodOrder,
+  getOrderById,
 };
