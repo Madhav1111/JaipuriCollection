@@ -3,6 +3,7 @@ const crypto = require("crypto");
 
 const Product = require("../models/Product");
 const Order = require("../models/Order");
+const sendWhatsAppNotification = require("../utils/whatsapp");
 
 // Razorpay instance
 const razorpay = new Razorpay({
@@ -100,6 +101,7 @@ const createRazorpayOrder = async (req, res) => {
       deliveryAddress,
       subtotal,
     });
+    await sendWhatsAppNotification(order);
 
     return res.status(201).json({
       message: "Payment order created successfully.",
@@ -121,17 +123,10 @@ const createRazorpayOrder = async (req, res) => {
 // Verify Razorpay payment
 const verifyRazorpayPayment = async (req, res) => {
   try {
-    const {
-      razorpay_order_id,
-      razorpay_payment_id,
-      razorpay_signature,
-    } = req.body;
+    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } =
+      req.body;
 
-    if (
-      !razorpay_order_id ||
-      !razorpay_payment_id ||
-      !razorpay_signature
-    ) {
+    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
       return res.status(400).json({
         message: "Payment verification details are missing.",
       });
@@ -179,9 +174,7 @@ const verifyRazorpayPayment = async (req, res) => {
     }
 
     // Fetch actual payment details from Razorpay
-    const payment = await razorpay.payments.fetch(
-      razorpay_payment_id
-    );
+    const payment = await razorpay.payments.fetch(razorpay_payment_id);
 
     const expectedAmount = Math.round(order.subtotal * 100);
 
@@ -200,6 +193,7 @@ const verifyRazorpayPayment = async (req, res) => {
     order.paymentStatus = "paid";
 
     await order.save();
+    await sendWhatsAppNotification(order);
 
     return res.json({
       message: "Payment verified successfully.",
@@ -234,7 +228,7 @@ const createCodOrder = async (req, res) => {
       deliveryAddress,
       subtotal,
     });
-
+    await sendWhatsAppNotification(order);
     return res.status(201).json({
       message: "Cash on Delivery order placed successfully.",
       orderId: order._id,
