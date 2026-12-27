@@ -16,27 +16,17 @@ const sendWhatsAppNotification = async (order) => {
         (item) =>
           `${item.name} x ${item.quantity} (${item.selectedSize || "Standard"})`
       )
-      .join("\n");
+      .join(", ");
 
-    const message = `
-🛍️ NEW ORDER - JAIPURI COLLECTIONS
-
-Order ID: ${order._id}
-
-Customer: ${customer.fullName}
-Phone: ${customer.phone}
-
-Products:
-${items}
-
-Amount: ₹${order.subtotal}
-Payment: ${order.paymentMethod.toUpperCase()}
-Status: ${order.paymentStatus.toUpperCase()}
-
-Delivery Address:
-${customer.address}, ${customer.locality || ""}
-${customer.city}, ${customer.state} - ${customer.pincode}
-`;
+    const parameters = [
+      String(order._id),
+      String(customer.fullName),
+      String(customer.phone),
+      items,
+      String(order.subtotal),
+      String(order.paymentMethod).toUpperCase(),
+      String(order.paymentStatus).toUpperCase(),
+    ];
 
     const response = await fetch(
       `https://graph.facebook.com/v23.0/${phoneNumberId}/messages`,
@@ -50,10 +40,21 @@ ${customer.city}, ${customer.state} - ${customer.pincode}
           messaging_product: "whatsapp",
           recipient_type: "individual",
           to: adminPhone,
-          type: "text",
-          text: {
-            preview_url: false,
-            body: message,
+          type: "template",
+          template: {
+            name: "order_notification",
+            language: {
+              code: "en",
+            },
+            components: [
+              {
+                type: "body",
+                parameters: parameters.map((value) => ({
+                  type: "text",
+                  text: value,
+                })),
+              },
+            ],
           },
         }),
       }

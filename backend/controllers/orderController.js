@@ -101,7 +101,7 @@ const createRazorpayOrder = async (req, res) => {
       deliveryAddress,
       subtotal,
     });
-    await sendWhatsAppNotification(order);
+    
 
     return res.status(201).json({
       message: "Payment order created successfully.",
