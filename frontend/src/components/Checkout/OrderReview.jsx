@@ -70,7 +70,16 @@ function OrderReview({
 
         clearCart();
 
-        navigate(`/order-success/${response.data.orderId}`);
+        sessionStorage.setItem(
+          `orderAccessToken:${response.data.orderId}`,
+          response.data.orderAccessToken,
+        );
+
+        navigate(`/order-success/${response.data.orderId}`, {
+          state: {
+            orderAccessToken: response.data.orderAccessToken,
+          },
+        });
 
         return;
       }
@@ -81,7 +90,8 @@ function OrderReview({
         orderData,
       );
 
-      const { razorpayOrderId, amount, currency, keyId } = response.data;
+      const { razorpayOrderId, amount, currency, keyId, orderAccessToken } =
+        response.data;
 
       const options = {
         key: keyId,
@@ -106,7 +116,17 @@ function OrderReview({
             );
 
             clearCart();
-            navigate(`/order-success/${verification.data.orderId}`);
+
+            sessionStorage.setItem(
+              `orderAccessToken:${verification.data.orderId}`,
+              orderAccessToken,
+            );
+
+            navigate(`/order-success/${verification.data.orderId}`, {
+              state: {
+                orderAccessToken,
+              },
+            });
           } catch (error) {
             console.error("Payment verification failed:", error);
             alert(

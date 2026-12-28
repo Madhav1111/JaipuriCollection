@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import API from "../api/api";
 import "../styles/ordersuccess.css";
 
 function OrderSuccess() {
   const navigate = useNavigate();
   const { orderId } = useParams();
-
+  const location = useLocation();
+  const orderAccessToken =
+    location.state?.orderAccessToken ||
+    sessionStorage.getItem(`orderAccessToken:${orderId}`);
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -14,7 +17,11 @@ function OrderSuccess() {
   useEffect(() => {
     const fetchOrder = async () => {
       try {
-        const response = await API.get(`/orders/${orderId}`);
+        const response = await API.get(`/orders/${orderId}`, {
+          headers: {
+            Authorization: `Bearer ${orderAccessToken}`,
+          },
+        });
         setOrder(response.data.order);
       } catch (err) {
         console.error("Fetch order error:", err);
@@ -26,10 +33,10 @@ function OrderSuccess() {
       }
     };
 
-    if (orderId) {
-      fetchOrder();
-    }
-  }, [orderId]);
+    if (!orderId || !orderAccessToken) return;
+
+    fetchOrder();
+  }, [orderId, orderAccessToken]);
 
   const formatPrice = (price) =>
     `₹${Number(price || 0).toLocaleString("en-IN")}`;
@@ -64,7 +71,20 @@ function OrderSuccess() {
       alert("Unable to copy Order ID.");
     }
   };
-
+  if (!orderAccessToken) {
+    return (
+      <main className="order-success">
+        <h2>Order details unavailable</h2>
+        <p>Order access token is missing. Please contact support.</p>
+        <button
+          className="order-success-continue"
+          onClick={() => navigate("/")}
+        >
+          Return to Home
+        </button>
+      </main>
+    );
+  }
   if (loading) {
     return (
       <main className="order-success">

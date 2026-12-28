@@ -1,7 +1,8 @@
 const express = require("express");
 const router = express.Router();
 
-const upload = require("../middleware/upload"); // 👈 Add this
+const upload = require("../middleware/upload");
+const protectAdmin = require("../middleware/authMiddleware");
 
 const {
   getProducts,
@@ -11,23 +12,33 @@ const {
   deleteProduct,
 } = require("../controllers/productController");
 
+// PUBLIC ROUTES
+
 // GET all products
 router.get("/", getProducts);
 
 // GET single product
 router.get("/:id", getProduct);
 
+// PROTECTED ADMIN ROUTES
+
 // CREATE product
 router.post(
   "/",
-  upload.array("images", 6), // 👈 Accept up to 6 images
-  createProduct,
+  protectAdmin,
+  upload.array("images", 6),
+  createProduct
 );
 
 // UPDATE product
-router.put("/:id", upload.array("images", 6), updateProduct);
+router.put(
+  "/:id",
+  protectAdmin,
+  upload.array("images", 6),
+  updateProduct
+);
 
 // DELETE product
-router.delete("/:id", deleteProduct);
+router.delete("/:id", protectAdmin, deleteProduct);
 
 module.exports = router;
