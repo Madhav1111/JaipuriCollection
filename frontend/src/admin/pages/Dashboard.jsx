@@ -1,7 +1,15 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import "../styles/dashboard.css";
 
 function Dashboard() {
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    localStorage.removeItem("adminToken");
+
+    navigate("/admin/login", { replace: true });
+  };
+
   return (
     <div className="dashboard">
       <div className="dashboard-overlay">
@@ -11,7 +19,12 @@ function Dashboard() {
             <p>Luxury Admin Dashboard</p>
           </div>
 
-          <button className="logout-btn">Logout</button>
+          <button
+            className="logout-btn"
+            onClick={handleLogout}
+          >
+            Logout
+          </button>
         </div>
 
         <div className="welcome-card">
