@@ -24,10 +24,6 @@ const orderSchema = new mongoose.Schema(
       enum: ["upi", "cod"],
       required: true,
     },
-    orderAccessTokenHash: {
-      type: String,
-      select: false,
-    },
 
     // Ordered products
     items: [

@@ -1,12 +1,5 @@
 const Razorpay = require("razorpay");
 const crypto = require("crypto");
-const generateOrderAccessToken = () => {
-  const token = crypto.randomBytes(32).toString("hex");
-
-  const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
-
-  return { token, tokenHash };
-};
 
 const Product = require("../models/Product");
 const Order = require("../models/Order");
@@ -16,7 +9,6 @@ const sendWhatsAppNotification = require("../utils/whatsapp");
 const razorpay = new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID,
   key_secret: process.env.RAZORPAY_KEY_SECRET,
-  
 });
 
 // Validate delivery address
@@ -94,7 +86,6 @@ const createRazorpayOrder = async (req, res) => {
     }
 
     const { orderItems, subtotal } = await getOrderItems(items);
-    const { token, tokenHash } = generateOrderAccessToken();
 
     const razorpayOrder = await razorpay.orders.create({
       amount: Math.round(subtotal * 100),
@@ -109,8 +100,8 @@ const createRazorpayOrder = async (req, res) => {
       items: orderItems,
       deliveryAddress,
       subtotal,
-      orderAccessTokenHash: tokenHash,
     });
+    
 
     return res.status(201).json({
       message: "Payment order created successfully.",
@@ -119,7 +110,6 @@ const createRazorpayOrder = async (req, res) => {
       amount: razorpayOrder.amount,
       currency: razorpayOrder.currency,
       keyId: process.env.RAZORPAY_KEY_ID,
-      orderAccessToken: token,
     });
   } catch (error) {
     console.error("Create Razorpay order error:", error);
@@ -230,7 +220,6 @@ const createCodOrder = async (req, res) => {
     }
 
     const { orderItems, subtotal } = await getOrderItems(items);
-    const { token, tokenHash } = generateOrderAccessToken();
 
     const order = await Order.create({
       paymentMethod: "cod",
@@ -238,15 +227,12 @@ const createCodOrder = async (req, res) => {
       items: orderItems,
       deliveryAddress,
       subtotal,
-      orderAccessTokenHash: tokenHash,
     });
-
     await sendWhatsAppNotification(order);
     return res.status(201).json({
       message: "Cash on Delivery order placed successfully.",
       orderId: order._id,
       subtotal: order.subtotal,
-      orderAccessToken: token,
     });
   } catch (error) {
     console.error("COD order error:", error);
@@ -268,35 +254,11 @@ const getOrderById = async (req, res) => {
       });
     }
 
-    const authHeader = req.headers.authorization;
-
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return res.status(401).json({
-        message: "Order access token required.",
-      });
-    }
-
-    const token = authHeader.slice(7).trim();
-
-    if (!token) {
-      return res.status(401).json({
-        message: "Invalid access token.",
-      });
-    }
-
-    const tokenHash = crypto
-      .createHash("sha256")
-      .update(token)
-      .digest("hex");
-
-    const order = await Order.findOne({
-      _id: orderId,
-      orderAccessTokenHash: tokenHash,
-    }).select("-__v -orderAccessTokenHash");
+    const order = await Order.findById(orderId).select("-__v");
 
     if (!order) {
       return res.status(404).json({
-        message: "Order not found or access denied.",
+        message: "Order not found.",
       });
     }
 
