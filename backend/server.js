@@ -14,15 +14,32 @@ connectDB();
 
 const app = express();
 
+// CORS configuration
+const allowedOrigins = [
+  "https://jaipuri-collection-frontend.vercel.app",
+  "http://localhost:5173",
+];
+
+app.use(
+  cors({
+    origin: allowedOrigins,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+    credentials: true,
+  })
+);
+
+// Request body size limit
+app.use(express.json({ limit: "1mb" }));
+
+// Static uploads
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
-app.use(cors());
-app.use(express.json());
 
 // API Routes
 app.use("/api/products", productRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/orders", orderRoutes);
 
+// Health check
 app.get("/", (req, res) => {
   res.send("Jaipuri Collections API Running...");
 });
