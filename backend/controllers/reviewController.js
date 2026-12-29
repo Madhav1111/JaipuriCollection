@@ -90,9 +90,7 @@ const createReview = async (req, res) => {
       });
     }
 
-    const imageUrls = req.files
-      ? req.files.map((file) => file.path)
-      : [];
+    const imageUrls = req.files ? req.files.map((file) => file.path) : [];
 
     const review = await Review.create({
       product: productId,
@@ -105,8 +103,7 @@ const createReview = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message:
-        "Review submitted successfully. It will appear after approval.",
+      message: "Review submitted successfully. It will appear after approval.",
       review,
     });
   } catch (error) {
@@ -141,6 +138,31 @@ const getPendingReviews = async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Unable to fetch pending reviews.",
+    });
+  }
+};
+// ==========================================
+// ADMIN: GET ALL PUBLISHED REVIEWS
+// ==========================================
+
+const getPublishedReviews = async (req, res) => {
+  try {
+    const reviews = await Review.find({
+      approved: true,
+    })
+      .populate("product", "name images")
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      reviews,
+    });
+  } catch (error) {
+    console.error("Get published reviews error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Unable to fetch published reviews.",
     });
   }
 };
@@ -236,11 +258,11 @@ const deleteReview = async (req, res) => {
 // ==========================================
 // EXPORT CONTROLLERS
 // ==========================================
-
 module.exports = {
   getProductReviews,
   createReview,
   getPendingReviews,
+  getPublishedReviews,
   approveReview,
   deleteReview,
 };

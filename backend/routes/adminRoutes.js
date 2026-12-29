@@ -7,6 +7,7 @@ const protectAdmin = require("../middleware/authMiddleware");
 
 const {
   getPendingReviews,
+  getPublishedReviews,
   approveReview,
   deleteReview,
 } = require("../controllers/reviewController");
@@ -73,6 +74,9 @@ router.post("/login", async (req, res) => {
 
 // Get all pending reviews
 router.get("/reviews", protectAdmin, getPendingReviews);
+
+// Get all published reviews
+router.get("/reviews/published", protectAdmin, getPublishedReviews);
 
 // Approve a review
 router.patch("/reviews/:reviewId/approve", protectAdmin, approveReview);
