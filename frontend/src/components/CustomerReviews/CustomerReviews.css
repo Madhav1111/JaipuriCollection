@@ -671,3 +671,324 @@
     line-height: 1.7;
   }
 }
+/* ==========================================
+   LUXURY THANK YOU POPUP
+========================================== */
+
+.thankyou-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 20px;
+
+  background: rgba(30, 15, 21, 0.78);
+
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
+
+  animation: luxuryOverlayIn 0.4s ease both;
+}
+
+.thankyou-popup {
+  position: relative;
+
+  width: 100%;
+  max-width: 410px;
+
+  padding: 42px 30px 30px;
+
+  overflow: hidden;
+
+  background:
+    radial-gradient(
+      circle at top right,
+      rgba(218, 190, 137, 0.16),
+      transparent 38%
+    ),
+    linear-gradient(145deg, #fffdf8, #f8f0e5);
+
+  border: 1px solid #d8bd87;
+  border-radius: 18px;
+
+  text-align: center;
+
+  box-shadow:
+    0 30px 90px rgba(0, 0, 0, 0.32),
+    0 0 35px rgba(201, 154, 61, 0.12);
+
+  animation: luxuryPopupIn 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Decorative gold corners */
+
+.thankyou-popup::before {
+  content: "";
+  position: absolute;
+
+  inset: 9px;
+
+  border: 1px solid rgba(183, 143, 77, 0.22);
+  border-radius: 12px;
+
+  pointer-events: none;
+}
+
+/* CLOSE BUTTON */
+
+.thankyou-close {
+  position: absolute;
+  top: 17px;
+  right: 19px;
+
+  z-index: 2;
+
+  width: 32px;
+  height: 32px;
+
+  border: none;
+  border-radius: 50%;
+
+  background: transparent;
+  color: #8a7770;
+
+  font-size: 26px;
+  line-height: 1;
+
+  cursor: pointer;
+
+  transition: 0.3s ease;
+}
+
+.thankyou-close:hover {
+  background: #efe2d0;
+  color: #7a233b;
+  transform: rotate(90deg);
+}
+
+/* GOLD CHECK ICON */
+
+.thankyou-icon {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 76px;
+  height: 76px;
+
+  margin: 0 auto 22px;
+
+  border: 1px solid #d5b77e;
+  border-radius: 50%;
+
+  background: linear-gradient(145deg, #fffaf0, #eee0c5);
+
+  box-shadow:
+    0 5px 20px rgba(173, 133, 76, 0.14),
+    inset 0 0 12px rgba(255, 255, 255, 0.8);
+
+  animation: luxuryIconIn 0.7s 0.2s ease both;
+}
+
+.thankyou-icon span {
+  color: #a77b35;
+
+  font-family: Georgia, serif;
+  font-size: 39px;
+  font-weight: 400;
+}
+
+/* HEADING */
+
+.thankyou-popup h2 {
+  margin: 0;
+
+  color: #542333;
+
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 39px;
+  font-weight: 600;
+  letter-spacing: -0.8px;
+}
+
+/* STARS */
+
+.thankyou-stars {
+  margin: 14px 0 20px;
+
+  color: #c99a3d;
+
+  font-size: 24px;
+  letter-spacing: 6px;
+
+  animation: luxuryStarsIn 0.8s 0.35s ease both;
+}
+
+/* MESSAGE */
+
+.thankyou-popup h3 {
+  margin: 0 auto 13px;
+
+  max-width: 310px;
+
+  color: #542333;
+
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.thankyou-note {
+  margin: 0;
+
+  color: #927b66;
+
+  font-family: Georgia, serif;
+  font-size: 13px;
+  letter-spacing: 0.2px;
+}
+
+/* CONTINUE BUTTON */
+
+.thankyou-done-btn {
+  position: relative;
+
+  width: 100%;
+
+  margin-top: 27px;
+  padding: 15px 20px;
+
+  overflow: hidden;
+
+  border: 1px solid #8a354b;
+  border-radius: 7px;
+
+  background: linear-gradient(120deg, #672033, #8b354d, #672033);
+  background-size: 200% 100%;
+
+  color: #fffaf3;
+
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+
+  cursor: pointer;
+
+  box-shadow: 0 7px 18px rgba(103, 32, 51, 0.18);
+
+  transition:
+    background-position 0.4s ease,
+    transform 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.thankyou-done-btn:hover {
+  background-position: 100% 0;
+
+  transform: translateY(-2px);
+
+  box-shadow: 0 10px 24px rgba(103, 32, 51, 0.25);
+}
+
+.thankyou-done-btn:active {
+  transform: scale(0.98);
+}
+
+/* ==========================================
+   PREMIUM ANIMATIONS
+========================================== */
+
+@keyframes luxuryOverlayIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes luxuryPopupIn {
+  from {
+    opacity: 0;
+    transform: translateY(35px) scale(0.92);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes luxuryIconIn {
+  from {
+    opacity: 0;
+    transform: scale(0.5) rotate(-25deg);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+
+@keyframes luxuryStarsIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==========================================
+   MOBILE
+========================================== */
+
+@media (max-width: 430px) {
+  .thankyou-popup {
+    max-width: 360px;
+    padding: 38px 23px 25px;
+    border-radius: 16px;
+  }
+
+  .thankyou-icon {
+    width: 68px;
+    height: 68px;
+  }
+
+  .thankyou-popup h2 {
+    font-size: 35px;
+  }
+
+  .thankyou-stars {
+    font-size: 22px;
+    letter-spacing: 5px;
+  }
+
+  .thankyou-popup h3 {
+    font-size: 18px;
+  }
+}
+
+/* ACCESSIBILITY */
+
+@media (prefers-reduced-motion: reduce) {
+  .thankyou-overlay,
+  .thankyou-popup,
+  .thankyou-icon,
+  .thankyou-stars {
+    animation: none;
+  }
+}

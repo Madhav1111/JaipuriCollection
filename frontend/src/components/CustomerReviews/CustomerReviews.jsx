@@ -13,6 +13,7 @@ function CustomerReviews({ productId }) {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
+  const [showThankYou, setShowThankYou] = useState(false);
 
   useEffect(() => {
     const fetchReviews = async () => {
@@ -64,17 +65,16 @@ function CustomerReviews({ productId }) {
         formData.append("images", file);
       });
 
-      const { data } = await API.post(
-        `/reviews/product/${productId}`,
-        formData,
-      );
+      await API.post(`/reviews/product/${productId}`, formData);
 
-      setMessage(data.message || "Review submitted for approval.");
-
+      // Reset form after successful submission
       setSelectedRating(0);
       setReviewText("");
       setCustomerName("");
       setSelectedFiles([]);
+
+      // Show thank-you popup
+      setShowThankYou(true);
     } catch (error) {
       console.error("Submit review error:", error);
 
@@ -234,6 +234,8 @@ function CustomerReviews({ productId }) {
         )}
       </div>
 
+      {/* IMAGE LIGHTBOX */}
+
       {selectedImage && (
         <div className="review-lightbox" onClick={() => setSelectedImage(null)}>
           <button
@@ -248,6 +250,51 @@ function CustomerReviews({ productId }) {
             alt="Customer review"
             onClick={(e) => e.stopPropagation()}
           />
+        </div>
+      )}
+
+      {/* THANK YOU POPUP */}
+
+      {/* THANK YOU POPUP */}
+
+      {showThankYou && (
+        <div
+          className="thankyou-overlay"
+          onClick={() => setShowThankYou(false)}
+        >
+          <div
+            className="thankyou-popup"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="thankyou-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              className="thankyou-close"
+              onClick={() => setShowThankYou(false)}
+            >
+              ×
+            </button>
+
+            <div className="thankyou-icon">
+              <span>✓</span>
+            </div>
+
+            <h2 id="thankyou-title">Thank You!</h2>
+
+            <div className="thankyou-stars">★★★★★</div>
+
+            <h3>Your review means the world to us.</h3>
+
+            <p className="thankyou-note">Your review has been received ❤️</p>
+
+            <button
+              className="thankyou-done-btn"
+              onClick={() => setShowThankYou(false)}
+            >
+              Continue Shopping
+            </button>
+          </div>
         </div>
       )}
     </section>
