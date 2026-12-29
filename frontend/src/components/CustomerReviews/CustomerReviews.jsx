@@ -1,6 +1,67 @@
 import { useEffect, useState } from "react";
 import API from "../../api/api";
+
 import "./CustomerReviews.css";
+
+const compressReviewImage = async (file) => {
+  const image = await createImageBitmap(file);
+
+  let width = image.width;
+  let height = image.height;
+
+  const maxDimension = 1200;
+
+  if (width > maxDimension || height > maxDimension) {
+    const scale = maxDimension / Math.max(width, height);
+    width = Math.round(width * scale);
+    height = Math.round(height * scale);
+  }
+
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d");
+
+  const targetSize = 300 * 1024;
+
+  let quality = 0.82;
+  let blob;
+
+  while (true) {
+    canvas.width = width;
+    canvas.height = height;
+
+    context.clearRect(0, 0, width, height);
+    context.drawImage(image, 0, 0, width, height);
+
+    blob = await new Promise((resolve) => {
+      canvas.toBlob(resolve, "image/webp", quality);
+    });
+
+    if (!blob) {
+      image.close();
+      throw new Error("Image compression failed.");
+    }
+
+    if (blob.size <= targetSize) {
+      break;
+    }
+
+    if (quality > 0.42) {
+      quality -= 0.1;
+    } else if (width > 320 && height > 320) {
+      width = Math.round(width * 0.85);
+      height = Math.round(height * 0.85);
+      quality = 0.75;
+    } else {
+      break;
+    }
+  }
+
+  image.close();
+
+  return new File([blob], `${file.name.replace(/\.[^/.]+$/, "")}.webp`, {
+    type: "image/webp",
+  });
+};
 function CustomerReviews({ productId }) {
   const [selectedRating, setSelectedRating] = useState(0);
   const [reviewText, setReviewText] = useState("");
@@ -13,6 +74,38 @@ function CustomerReviews({ productId }) {
   const [message, setMessage] = useState("");
   const [showThankYou, setShowThankYou] = useState(false);
   const [deletingReviewId, setDeletingReviewId] = useState(null);
+  const [pendingDeleteReviewId, setPendingDeleteReviewId] = useState(null);
+  const [compressingPhotos, setCompressingPhotos] = useState(false);
+
+  const handlePhotoSelection = async (e) => {
+    const files = Array.from(e.target.files || []).slice(0, 4);
+
+    if (!files.length) return;
+
+    try {
+      setCompressingPhotos(true);
+      setMessage("");
+
+      const compressedFiles = [];
+
+      for (const file of files) {
+        const compressed = await compressReviewImage(file);
+        if (compressed.size > 300 * 1024) {
+          throw new Error(`${file.name} could not be compressed below 300 KB.`);
+        }
+        compressedFiles.push(compressed);
+      }
+
+      setSelectedFiles(compressedFiles);
+    } catch (error) {
+      console.error("Photo compression error:", error);
+      setSelectedFiles([]);
+      setMessage("Unable to process photos. Please try different images.");
+    } finally {
+      setCompressingPhotos(false);
+      e.target.value = "";
+    }
+  };
   const getBrowserKey = () => {
     const storageKey = `reviewBrowserKey:${productId}`;
     let browserKey = localStorage.getItem(storageKey);
@@ -23,9 +116,7 @@ function CustomerReviews({ productId }) {
     return browserKey;
   };
   const getDeleteToken = (reviewId) => {
-    return localStorage.getItem(
-      `myReviewDeleteToken:${productId}:${reviewId}`
-    );
+    return localStorage.getItem(`myReviewDeleteToken:${productId}:${reviewId}`);
   };
   useEffect(() => {
     const fetchReviews = async () => {
@@ -69,14 +160,14 @@ function CustomerReviews({ productId }) {
       });
       const { data } = await API.post(
         `/reviews/product/${productId}`,
-        formData
+        formData,
       );
       if (data.review) {
         setReviews((previous) => [data.review, ...previous]);
         if (data.deleteToken) {
           localStorage.setItem(
             `myReviewDeleteToken:${productId}:${data.review._id}`,
-            data.deleteToken
+            data.deleteToken,
           );
         }
       }
@@ -89,22 +180,19 @@ function CustomerReviews({ productId }) {
       console.error("Submit review error:", error);
       setMessage(
         error.response?.data?.message ||
-          "Unable to submit your review. Please try again."
+          "Unable to submit your review. Please try again.",
       );
     } finally {
       setSubmitting(false);
     }
   };
-  const handleDeleteReview = async (reviewId) => {
+  const handleDeleteReview = (reviewId) => {
+    setPendingDeleteReviewId(reviewId);
+  };
+  const confirmDeleteReview = async () => {
+    const reviewId = pendingDeleteReviewId;
+    if (!reviewId) return;
     const deleteToken = getDeleteToken(reviewId);
-    if (!deleteToken) {
-      setMessage("Deletion permission is unavailable on this browser.");
-      return;
-    }
-    const confirmed = window.confirm(
-      "Are you sure you want to delete your review?"
-    );
-    if (!confirmed) return;
     try {
       setDeletingReviewId(reviewId);
       setMessage("");
@@ -112,16 +200,15 @@ function CustomerReviews({ productId }) {
         data: { deleteToken },
       });
       setReviews((previous) =>
-        previous.filter((review) => review._id !== reviewId)
+        previous.filter((review) => review._id !== reviewId),
       );
-      localStorage.removeItem(
-        `myReviewDeleteToken:${productId}:${reviewId}`
-      );
+      localStorage.removeItem(`myReviewDeleteToken:${productId}:${reviewId}`);
+      setPendingDeleteReviewId(null);
     } catch (error) {
       console.error("Delete review error:", error);
       setMessage(
         error.response?.data?.message ||
-          "Unable to delete your review. Please try again."
+          "Unable to delete your review. Please try again.",
       );
     } finally {
       setDeletingReviewId(null);
@@ -197,16 +284,15 @@ function CustomerReviews({ productId }) {
             type="file"
             accept="image/jpeg,image/png,image/webp"
             multiple
-            onChange={(e) =>
-              setSelectedFiles(
-                Array.from(e.target.files || []).slice(0, 4)
-              )
-            }
+            disabled={compressingPhotos || submitting}
+            onChange={handlePhotoSelection}
           />
         </label>
-        {selectedFiles.length > 0 && (
-          <p>{selectedFiles.length} photo(s) selected</p>
-        )}
+        {compressingPhotos ? (
+          <p>Optimising your photos...</p>
+        ) : selectedFiles.length > 0 ? (
+          <p>{selectedFiles.length} compressed photo(s) ready</p>
+        ) : null}
         <button
           type="submit"
           className="submit-review-btn"
@@ -214,7 +300,8 @@ function CustomerReviews({ productId }) {
             !selectedRating ||
             !reviewText.trim() ||
             !customerName.trim() ||
-            submitting
+            submitting ||
+            compressingPhotos
           }
         >
           {submitting ? "Submitting..." : "Submit Review"}
@@ -269,10 +356,7 @@ function CustomerReviews({ productId }) {
       </div>
       {/* IMAGE LIGHTBOX */}
       {selectedImage && (
-        <div
-          className="review-lightbox"
-          onClick={() => setSelectedImage(null)}
-        >
+        <div className="review-lightbox" onClick={() => setSelectedImage(null)}>
           <button
             className="lightbox-close"
             onClick={() => setSelectedImage(null)}
@@ -318,6 +402,55 @@ function CustomerReviews({ productId }) {
             >
               Continue Shopping
             </button>
+          </div>
+        </div>
+      )}
+      {/* LUXURY DELETE CONFIRMATION */}
+      {pendingDeleteReviewId && (
+        <div
+          className="delete-review-overlay"
+          onClick={() => {
+            if (!deletingReviewId) {
+              setPendingDeleteReviewId(null);
+            }
+          }}
+        >
+          <div
+            className="delete-review-popup"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-review-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              className="delete-review-close"
+              onClick={() => setPendingDeleteReviewId(null)}
+              disabled={!!deletingReviewId}
+            >
+              ×
+            </button>
+            <div className="delete-review-icon">✕</div>
+            <h2 id="delete-review-title">Delete Review?</h2>
+            <p>
+              Are you sure you want to remove your review? This action cannot be
+              undone.
+            </p>
+            <div className="delete-review-actions">
+              <button
+                className="confirm-delete-btn"
+                onClick={confirmDeleteReview}
+                disabled={!!deletingReviewId}
+              >
+                {deletingReviewId ? "Deleting..." : "Yes, Delete Review"}
+              </button>
+              <button
+                className="cancel-delete-btn"
+                onClick={() => setPendingDeleteReviewId(null)}
+                disabled={!!deletingReviewId}
+              >
+                Keep My Review
+              </button>
+            </div>
           </div>
         </div>
       )}

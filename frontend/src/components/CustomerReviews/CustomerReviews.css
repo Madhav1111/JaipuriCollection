@@ -992,3 +992,170 @@
     animation: none;
   }
 }
+/* =====================================
+   LUXURY CUSTOMER REVIEW DELETE BUTTON
+===================================== */
+.delete-own-review-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 18px;
+  padding: 9px 15px;
+  background: transparent;
+  border: 1px solid #e8dede;
+  border-radius: 8px;
+  color: #777;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  transition:
+    background 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease,
+    transform 0.25s ease;
+}
+.delete-own-review-btn:hover {
+  background: #fff1f1;
+  color: #a52b35;
+  border-color: #e5b9bd;
+  transform: translateY(-1px);
+}
+.delete-own-review-btn:active {
+  transform: scale(0.97);
+}
+.delete-own-review-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+/* =====================================
+   LUXURY DELETE CONFIRMATION POPUP
+===================================== */
+.delete-review-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(25, 18, 18, 0.55);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  animation: deleteOverlayIn 0.25s ease;
+}
+.delete-review-popup {
+  position: relative;
+  width: 100%;
+  max-width: 380px;
+  padding: 38px 27px 28px;
+  text-align: center;
+  background: #fffdf9;
+  border: 1px solid #eadfce;
+  border-radius: 17px;
+  box-shadow: 0 20px 65px rgba(0, 0, 0, 0.2);
+  animation: deletePopupIn 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.delete-review-close {
+  position: absolute;
+  top: 13px;
+  right: 16px;
+  width: 30px;
+  height: 30px;
+  border: none;
+  background: transparent;
+  color: #8a7d73;
+  font-size: 24px;
+  cursor: pointer;
+}
+.delete-review-icon {
+  width: 55px;
+  height: 55px;
+  margin: 0 auto 19px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #fbefed;
+  color: #a52b35;
+  font-size: 23px;
+}
+.delete-review-popup h2 {
+  margin: 0 0 10px;
+  color: #34251f;
+  font-family: inherit;
+  font-size: 23px;
+  font-weight: 600;
+}
+.delete-review-popup p {
+  margin: 0 auto 25px;
+  max-width: 280px;
+  color: #81766f;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.delete-review-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.confirm-delete-btn,
+.cancel-delete-btn {
+  width: 100%;
+  padding: 13px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.25s ease;
+}
+.confirm-delete-btn {
+  border: 1px solid #a52b35;
+  background: #a52b35;
+  color: white;
+}
+.confirm-delete-btn:hover {
+  background: #85212a;
+  border-color: #85212a;
+}
+.cancel-delete-btn {
+  border: 1px solid #e8dfd5;
+  background: transparent;
+  color: #65584f;
+}
+.cancel-delete-btn:hover {
+  background: #f7f1eb;
+}
+.confirm-delete-btn:disabled,
+.cancel-delete-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+@keyframes deleteOverlayIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes deletePopupIn {
+  from {
+    opacity: 0;
+    transform: translateY(15px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .delete-review-overlay,
+  .delete-review-popup {
+    animation: none;
+  }
+}
