@@ -65,9 +65,17 @@ function CustomerReviews({ productId }) {
         formData.append("images", file);
       });
 
-      await API.post(`/reviews/product/${productId}`, formData);
+      const { data } = await API.post(
+        `/reviews/product/${productId}`,
+        formData,
+      );
 
-      // Reset form after successful submission
+      // Add the newly published review immediately
+      if (data.review) {
+        setReviews((previous) => [data.review, ...previous]);
+      }
+
+      // Reset form
       setSelectedRating(0);
       setReviewText("");
       setCustomerName("");
@@ -86,7 +94,6 @@ function CustomerReviews({ productId }) {
       setSubmitting(false);
     }
   };
-
   return (
     <section className="customer-reviews">
       <div className="reviews-heading">

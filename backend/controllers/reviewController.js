@@ -98,12 +98,12 @@ const createReview = async (req, res) => {
       rating: numericRating,
       comment: comment.trim(),
       images: imageUrls,
-      approved: false,
+      approved: true,
     });
 
     res.status(201).json({
       success: true,
-      message: "Review submitted successfully. It will appear after approval.",
+      message: "Thank you! Your review has been published successfully.",
       review,
     });
   } catch (error) {
@@ -141,6 +141,7 @@ const getPendingReviews = async (req, res) => {
     });
   }
 };
+
 // ==========================================
 // ADMIN: GET ALL PUBLISHED REVIEWS
 // ==========================================
@@ -258,6 +259,7 @@ const deleteReview = async (req, res) => {
 // ==========================================
 // EXPORT CONTROLLERS
 // ==========================================
+
 module.exports = {
   getProductReviews,
   createReview,
