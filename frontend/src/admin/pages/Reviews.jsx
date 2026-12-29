@@ -18,7 +18,13 @@ function Reviews() {
 
     const loadReviews = async () => {
       try {
-        const { data } = await API.get("/admin/reviews");
+        const token = localStorage.getItem("adminToken");
+
+        const { data } = await API.get("/admin/reviews", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
 
         if (!ignore) {
           setReviews(data.reviews || []);
@@ -28,7 +34,7 @@ function Reviews() {
 
         if (!ignore) {
           setMessage(
-            error.response?.data?.message || "Unable to fetch reviews."
+            error.response?.data?.message || "Unable to fetch reviews.",
           );
         }
       } finally {
@@ -54,21 +60,17 @@ function Reviews() {
       setActionLoading(reviewId);
       setMessage("");
 
-      const { data } = await API.patch(
-        `/admin/reviews/${reviewId}/approve`
-      );
+      const { data } = await API.patch(`/admin/reviews/${reviewId}/approve`);
 
       setReviews((previous) =>
-        previous.filter((review) => review._id !== reviewId)
+        previous.filter((review) => review._id !== reviewId),
       );
 
       setMessage(data.message || "Review approved successfully.");
     } catch (error) {
       console.error("Approve review error:", error);
 
-      setMessage(
-        error.response?.data?.message || "Unable to approve review."
-      );
+      setMessage(error.response?.data?.message || "Unable to approve review.");
     } finally {
       setActionLoading(null);
     }
@@ -80,7 +82,7 @@ function Reviews() {
 
   const handleDelete = async (reviewId) => {
     const confirmed = window.confirm(
-      "Are you sure you want to permanently delete this review?"
+      "Are you sure you want to permanently delete this review?",
     );
 
     if (!confirmed) return;
@@ -89,21 +91,17 @@ function Reviews() {
       setActionLoading(reviewId);
       setMessage("");
 
-      const { data } = await API.delete(
-        `/admin/reviews/${reviewId}`
-      );
+      const { data } = await API.delete(`/admin/reviews/${reviewId}`);
 
       setReviews((previous) =>
-        previous.filter((review) => review._id !== reviewId)
+        previous.filter((review) => review._id !== reviewId),
       );
 
       setMessage(data.message || "Review deleted successfully.");
     } catch (error) {
       console.error("Delete review error:", error);
 
-      setMessage(
-        error.response?.data?.message || "Unable to delete review."
-      );
+      setMessage(error.response?.data?.message || "Unable to delete review.");
     } finally {
       setActionLoading(null);
     }
@@ -165,9 +163,7 @@ function Reviews() {
                 Product: {review.product?.name || "Product unavailable"}
               </div>
 
-              <p className="admin-review-comment">
-                {review.comment}
-              </p>
+              <p className="admin-review-comment">{review.comment}</p>
 
               {review.images?.length > 0 && (
                 <div className="admin-review-images">
@@ -178,10 +174,7 @@ function Reviews() {
                       rel="noreferrer"
                       key={index}
                     >
-                      <img
-                        src={image}
-                        alt={`Review by ${review.name}`}
-                      />
+                      <img src={image} alt={`Review by ${review.name}`} />
                     </a>
                   ))}
                 </div>
