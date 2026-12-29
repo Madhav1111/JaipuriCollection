@@ -36,7 +36,21 @@ const reviewSchema = new mongoose.Schema(
 
     approved: {
       type: Boolean,
-      default: false,
+      default: true,
+    },
+
+    // Private customer deletion permission
+    deleteTokenHash: {
+      type: String,
+      default: null,
+      select: false,
+    },
+
+    // Identifies the submitting browser without storing its actual key
+    browserKeyHash: {
+      type: String,
+      default: null,
+      select: false,
     },
   },
   { timestamps: true }

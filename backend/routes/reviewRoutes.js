@@ -6,6 +6,7 @@ const upload = require("../middleware/upload");
 const {
   getProductReviews,
   createReview,
+  deleteOwnReview,
 } = require("../controllers/reviewController");
 
 // GET approved reviews for a product
@@ -17,5 +18,8 @@ router.post(
   upload.array("images", 4),
   createReview
 );
+
+// DELETE customer's own review using its private deletion token
+router.delete("/:reviewId", deleteOwnReview);
 
 module.exports = router;

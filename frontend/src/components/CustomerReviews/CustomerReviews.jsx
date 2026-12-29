@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
-
 import API from "../../api/api";
 import "./CustomerReviews.css";
-
 function CustomerReviews({ productId }) {
   const [selectedRating, setSelectedRating] = useState(0);
   const [reviewText, setReviewText] = useState("");
@@ -14,14 +12,26 @@ function CustomerReviews({ productId }) {
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
   const [showThankYou, setShowThankYou] = useState(false);
-
+  const [deletingReviewId, setDeletingReviewId] = useState(null);
+  const getBrowserKey = () => {
+    const storageKey = `reviewBrowserKey:${productId}`;
+    let browserKey = localStorage.getItem(storageKey);
+    if (!browserKey) {
+      browserKey = crypto.randomUUID();
+      localStorage.setItem(storageKey, browserKey);
+    }
+    return browserKey;
+  };
+  const getDeleteToken = (reviewId) => {
+    return localStorage.getItem(
+      `myReviewDeleteToken:${productId}:${reviewId}`
+    );
+  };
   useEffect(() => {
     const fetchReviews = async () => {
       try {
         setLoading(true);
-
         const { data } = await API.get(`/reviews/product/${productId}`);
-
         setReviews(data.reviews || []);
       } catch (error) {
         console.error("Fetch reviews error:", error);
@@ -29,12 +39,10 @@ function CustomerReviews({ productId }) {
         setLoading(false);
       }
     };
-
     if (productId) {
       fetchReviews();
     }
   }, [productId]);
-
   const averageRating =
     reviews.length > 0
       ? (
@@ -42,56 +50,81 @@ function CustomerReviews({ productId }) {
           reviews.length
         ).toFixed(1)
       : "0.0";
-
   const handleSubmit = async (e) => {
     e.preventDefault();
-
     if (!customerName.trim() || !selectedRating || !reviewText.trim()) {
       setMessage("Please enter your name, rating and review.");
       return;
     }
-
     try {
       setSubmitting(true);
       setMessage("");
-
       const formData = new FormData();
-
       formData.append("name", customerName.trim());
       formData.append("rating", selectedRating);
       formData.append("comment", reviewText.trim());
-
+      formData.append("browserKey", getBrowserKey());
       selectedFiles.forEach((file) => {
         formData.append("images", file);
       });
-
       const { data } = await API.post(
         `/reviews/product/${productId}`,
-        formData,
+        formData
       );
-
-      // Add the newly published review immediately
       if (data.review) {
         setReviews((previous) => [data.review, ...previous]);
+        if (data.deleteToken) {
+          localStorage.setItem(
+            `myReviewDeleteToken:${productId}:${data.review._id}`,
+            data.deleteToken
+          );
+        }
       }
-
-      // Reset form
       setSelectedRating(0);
       setReviewText("");
       setCustomerName("");
       setSelectedFiles([]);
-
-      // Show thank-you popup
       setShowThankYou(true);
     } catch (error) {
       console.error("Submit review error:", error);
-
       setMessage(
         error.response?.data?.message ||
-          "Unable to submit your review. Please try again.",
+          "Unable to submit your review. Please try again."
       );
     } finally {
       setSubmitting(false);
+    }
+  };
+  const handleDeleteReview = async (reviewId) => {
+    const deleteToken = getDeleteToken(reviewId);
+    if (!deleteToken) {
+      setMessage("Deletion permission is unavailable on this browser.");
+      return;
+    }
+    const confirmed = window.confirm(
+      "Are you sure you want to delete your review?"
+    );
+    if (!confirmed) return;
+    try {
+      setDeletingReviewId(reviewId);
+      setMessage("");
+      await API.delete(`/reviews/${reviewId}`, {
+        data: { deleteToken },
+      });
+      setReviews((previous) =>
+        previous.filter((review) => review._id !== reviewId)
+      );
+      localStorage.removeItem(
+        `myReviewDeleteToken:${productId}:${reviewId}`
+      );
+    } catch (error) {
+      console.error("Delete review error:", error);
+      setMessage(
+        error.response?.data?.message ||
+          "Unable to delete your review. Please try again."
+      );
+    } finally {
+      setDeletingReviewId(null);
     }
   };
   return (
@@ -100,20 +133,16 @@ function CustomerReviews({ productId }) {
         <p>REAL CUSTOMER EXPERIENCES</p>
         <h2>Customer Reviews</h2>
       </div>
-
       <div className="review-summary">
         <div className="overall-rating">
           <strong>{averageRating}</strong>
-
           <div>
             <div className="summary-stars">
               {"★".repeat(Math.round(Number(averageRating)))}
             </div>
-
             <span>{reviews.length} Reviews</span>
           </div>
         </div>
-
         <button
           className="write-review-btn"
           onClick={() =>
@@ -125,10 +154,8 @@ function CustomerReviews({ productId }) {
           Write a Review
         </button>
       </div>
-
       <form id="review-form" className="review-form" onSubmit={handleSubmit}>
         <h3>Share Your Experience</h3>
-
         <input
           type="text"
           placeholder="Your Name"
@@ -137,10 +164,8 @@ function CustomerReviews({ productId }) {
           maxLength={60}
           required
         />
-
         <div className="rating-input">
           <span>Your Rating</span>
-
           <div className="rating-stars">
             {[1, 2, 3, 4, 5].map((star) => (
               <button
@@ -154,7 +179,6 @@ function CustomerReviews({ productId }) {
             ))}
           </div>
         </div>
-
         <textarea
           value={reviewText}
           onChange={(e) => setReviewText(e.target.value)}
@@ -163,29 +187,26 @@ function CustomerReviews({ productId }) {
           maxLength={1000}
           required
         />
-
         <label className="photo-upload">
           <span>＋</span>
-
           <div>
             <strong>Add Photos</strong>
             <small>Show others how it looks in your home</small>
           </div>
-
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp"
             multiple
             onChange={(e) =>
-              setSelectedFiles(Array.from(e.target.files || []).slice(0, 4))
+              setSelectedFiles(
+                Array.from(e.target.files || []).slice(0, 4)
+              )
             }
           />
         </label>
-
         {selectedFiles.length > 0 && (
           <p>{selectedFiles.length} photo(s) selected</p>
         )}
-
         <button
           type="submit"
           className="submit-review-btn"
@@ -198,10 +219,8 @@ function CustomerReviews({ productId }) {
         >
           {submitting ? "Submitting..." : "Submit Review"}
         </button>
-
         {message && <p>{message}</p>}
       </form>
-
       <div className="reviews-list">
         {loading ? (
           <p>Loading reviews...</p>
@@ -213,19 +232,15 @@ function CustomerReviews({ productId }) {
               <div className="review-top">
                 <div>
                   <h4>{review.name}</h4>
-
                   <div className="customer-stars">
                     {"★".repeat(review.rating)}
                   </div>
                 </div>
-
                 <span>
                   {new Date(review.createdAt).toLocaleDateString("en-IN")}
                 </span>
               </div>
-
               <p className="review-comment">{review.comment}</p>
-
               {review.images?.map((image, index) => (
                 <button
                   className="review-image-btn"
@@ -236,22 +251,34 @@ function CustomerReviews({ productId }) {
                   <img src={image} alt={`${review.name}'s review`} />
                 </button>
               ))}
+              {getDeleteToken(review._id) && (
+                <button
+                  type="button"
+                  className="delete-own-review-btn"
+                  onClick={() => handleDeleteReview(review._id)}
+                  disabled={deletingReviewId === review._id}
+                >
+                  {deletingReviewId === review._id
+                    ? "Deleting..."
+                    : "Delete my review"}
+                </button>
+              )}
             </article>
           ))
         )}
       </div>
-
       {/* IMAGE LIGHTBOX */}
-
       {selectedImage && (
-        <div className="review-lightbox" onClick={() => setSelectedImage(null)}>
+        <div
+          className="review-lightbox"
+          onClick={() => setSelectedImage(null)}
+        >
           <button
             className="lightbox-close"
             onClick={() => setSelectedImage(null)}
           >
             ×
           </button>
-
           <img
             src={selectedImage}
             alt="Customer review"
@@ -259,11 +286,7 @@ function CustomerReviews({ productId }) {
           />
         </div>
       )}
-
       {/* THANK YOU POPUP */}
-
-      {/* THANK YOU POPUP */}
-
       {showThankYou && (
         <div
           className="thankyou-overlay"
@@ -282,19 +305,13 @@ function CustomerReviews({ productId }) {
             >
               ×
             </button>
-
             <div className="thankyou-icon">
               <span>✓</span>
             </div>
-
             <h2 id="thankyou-title">Thank You!</h2>
-
             <div className="thankyou-stars">★★★★★</div>
-
             <h3>Your review means the world to us.</h3>
-
             <p className="thankyou-note">Your review has been received ❤️</p>
-
             <button
               className="thankyou-done-btn"
               onClick={() => setShowThankYou(false)}
@@ -307,5 +324,4 @@ function CustomerReviews({ productId }) {
     </section>
   );
 }
-
 export default CustomerReviews;
