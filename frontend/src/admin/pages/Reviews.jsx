@@ -60,7 +60,17 @@ function Reviews() {
       setActionLoading(reviewId);
       setMessage("");
 
-      const { data } = await API.patch(`/admin/reviews/${reviewId}/approve`);
+      const token = localStorage.getItem("adminToken");
+
+      const { data } = await API.patch(
+        `/admin/reviews/${reviewId}/approve`,
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
 
       setReviews((previous) =>
         previous.filter((review) => review._id !== reviewId),
@@ -91,7 +101,13 @@ function Reviews() {
       setActionLoading(reviewId);
       setMessage("");
 
-      const { data } = await API.delete(`/admin/reviews/${reviewId}`);
+      const token = localStorage.getItem("adminToken");
+
+      const { data } = await API.delete(`/admin/reviews/${reviewId}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
       setReviews((previous) =>
         previous.filter((review) => review._id !== reviewId),
