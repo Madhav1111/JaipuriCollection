@@ -150,7 +150,9 @@
   background: rgba(255, 255, 255, 0.075);
   border: 1px solid rgba(217, 182, 79, 0.22);
   border-radius: 10px;
-  transition: border-color 0.25s ease, transform 0.25s ease;
+  transition:
+    border-color 0.25s ease,
+    transform 0.25s ease;
 }
 
 .admin-review-card:hover {
@@ -340,4 +342,30 @@
     width: 100%;
     padding: 13px;
   }
+}
+.reviews-tabs {
+  display: flex;
+  gap: 12px;
+  margin: 25px 0 18px;
+}
+
+.review-tab {
+  padding: 11px 24px;
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  background: transparent;
+  color: #aaa;
+  cursor: pointer;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.review-tab.active {
+  background: #c6a15b;
+  color: #111;
+  border-color: #c6a15b;
+  font-weight: 600;
+}
+
+.review-tab:hover {
+  border-color: #c6a15b;
 }

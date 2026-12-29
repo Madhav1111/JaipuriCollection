@@ -5,18 +5,43 @@ import "../styles/reviews.css";
 
 function Reviews() {
   const [reviews, setReviews] = useState([]);
+  const [activeTab, setActiveTab] = useState("pending");
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
   const [message, setMessage] = useState("");
 
   // ==========================================
-  // FETCH PENDING REVIEWS
+  // FETCH REVIEWS
   // ==========================================
+
+  const loadReviews = async (tab = activeTab) => {
+    try {
+      setLoading(true);
+      setMessage("");
+
+      const token = localStorage.getItem("adminToken");
+      const endpoint =
+        tab === "pending" ? "/admin/reviews" : "/admin/reviews/published";
+
+      const { data } = await API.get(endpoint, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      setReviews(data.reviews || []);
+    } catch (error) {
+      console.error("Fetch reviews error:", error);
+      setMessage(error.response?.data?.message || "Unable to fetch reviews.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     let ignore = false;
 
-    const loadReviews = async () => {
+    const fetchPendingReviews = async () => {
       try {
         const token = localStorage.getItem("adminToken");
 
@@ -44,12 +69,23 @@ function Reviews() {
       }
     };
 
-    loadReviews();
+    fetchPendingReviews();
 
     return () => {
       ignore = true;
     };
   }, []);
+
+  // ==========================================
+  // CHANGE TAB
+  // ==========================================
+
+  const handleTabChange = (tab) => {
+    if (tab === activeTab) return;
+
+    setActiveTab(tab);
+    loadReviews(tab);
+  };
 
   // ==========================================
   // APPROVE REVIEW
@@ -79,7 +115,6 @@ function Reviews() {
       setMessage(data.message || "Review approved successfully.");
     } catch (error) {
       console.error("Approve review error:", error);
-
       setMessage(error.response?.data?.message || "Unable to approve review.");
     } finally {
       setActionLoading(null);
@@ -116,7 +151,6 @@ function Reviews() {
       setMessage(data.message || "Review deleted successfully.");
     } catch (error) {
       console.error("Delete review error:", error);
-
       setMessage(error.response?.data?.message || "Unable to delete review.");
     } finally {
       setActionLoading(null);
@@ -141,8 +175,28 @@ function Reviews() {
         </Link>
       </div>
 
+      {/* TABS */}
+
+      <div className="reviews-tabs">
+        <button
+          className={`review-tab ${activeTab === "pending" ? "active" : ""}`}
+          onClick={() => handleTabChange("pending")}
+        >
+          Pending
+        </button>
+
+        <button
+          className={`review-tab ${activeTab === "published" ? "active" : ""}`}
+          onClick={() => handleTabChange("published")}
+        >
+          Published
+        </button>
+      </div>
+
       <div className="reviews-count-card">
-        <span>Pending Reviews</span>
+        <span>
+          {activeTab === "pending" ? "Pending Reviews" : "Published Reviews"}
+        </span>
         <strong>{reviews.length}</strong>
       </div>
 
@@ -153,8 +207,16 @@ function Reviews() {
       ) : reviews.length === 0 ? (
         <div className="reviews-empty">
           <span>✦</span>
-          <h2>All caught up!</h2>
-          <p>There are no pending customer reviews right now.</p>
+          <h2>
+            {activeTab === "pending"
+              ? "All caught up!"
+              : "No published reviews yet"}
+          </h2>
+          <p>
+            {activeTab === "pending"
+              ? "There are no pending customer reviews right now."
+              : "Approved customer reviews will appear here."}
+          </p>
         </div>
       ) : (
         <div className="admin-reviews-list">
@@ -197,22 +259,24 @@ function Reviews() {
               )}
 
               <div className="admin-review-actions">
-                <button
-                  className="approve-review-btn"
-                  onClick={() => handleApprove(review._id)}
-                  disabled={actionLoading === review._id}
-                >
-                  {actionLoading === review._id
-                    ? "Please wait..."
-                    : "✓ Approve"}
-                </button>
+                {activeTab === "pending" && (
+                  <button
+                    className="approve-review-btn"
+                    onClick={() => handleApprove(review._id)}
+                    disabled={actionLoading === review._id}
+                  >
+                    {actionLoading === review._id
+                      ? "Please wait..."
+                      : "✓ Approve"}
+                  </button>
+                )}
 
                 <button
                   className="delete-review-btn"
                   onClick={() => handleDelete(review._id)}
                   disabled={actionLoading === review._id}
                 >
-                  Delete
+                  {actionLoading === review._id ? "Please wait..." : "Delete"}
                 </button>
               </div>
             </article>
