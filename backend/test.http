@@ -1,25 +1,3 @@
-### Create Razorpay Order
-GET http://localhost:9000/api/orders/6b2d576049f86f99a43ce7cc
-
-POST http://localhost:9000/api/orders/create-razorpay-order
-Content-Type: application/json
-
-{
-  "items": [
-    {
-      "productId": "6a91a3597208b9f87791baf1",
-      "quantity": 1
-    }
-  ],
-  "deliveryAddress": {
-    "fullName": "Test Customer",
-    "phone": "9876543210",
-    "pincode": "141001",
-    "address": "Test Street",
-    "locality": "Model Town",
-    "city": "Ludhiana",
-    "state": "Punjab",
-    "email": "test@example.com",
-    "addressType": "Home"
-  }
-}
+### Get Pending Reviews (Admin)
+GET http://localhost:9000/api/admin/reviews
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZhODgzYjFmYTM1M2M1NmIzOTBkZGFlNSIsImVtYWlsIjoiYWRtaW5AamFpcHVyaWNvbGxlY3Rpb25zLmNvbSIsImlhdCI6MTc5ODQ4NDE0MiwiZXhwIjoxNzk5MDg4OTQyfQ.-2KEIK5CiEfzqXIRIWC-myQQdNuAEnDe7VhyEKsrHwE

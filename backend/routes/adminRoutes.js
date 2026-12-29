@@ -3,9 +3,20 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const Admin = require("../models/Admin");
 
+const protectAdmin = require("../middleware/authMiddleware");
+
+const {
+  getPendingReviews,
+  approveReview,
+  deleteReview,
+} = require("../controllers/reviewController");
+
 const router = express.Router();
 
-/* LOGIN */
+// ==========================================
+// ADMIN LOGIN
+// ==========================================
+
 router.post("/login", async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -55,5 +66,18 @@ router.post("/login", async (req, res) => {
     });
   }
 });
+
+// ==========================================
+// ADMIN REVIEW MANAGEMENT
+// ==========================================
+
+// Get all pending reviews
+router.get("/reviews", protectAdmin, getPendingReviews);
+
+// Approve a review
+router.patch("/reviews/:reviewId/approve", protectAdmin, approveReview);
+
+// Delete a review
+router.delete("/reviews/:reviewId", protectAdmin, deleteReview);
 
 module.exports = router;

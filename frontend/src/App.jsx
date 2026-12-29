@@ -19,6 +19,7 @@ import ProtectedRoute from "./admin/ProtectedRoute";
 
 import VipHome from "./vip/pages/VipHome";
 import OrderSuccess from "./pages/OrderSuccess";
+import Reviews from "./admin/pages/Reviews";
 
 function App() {
   return (
@@ -56,6 +57,8 @@ function App() {
             path="/admin/product-details/:id"
             element={<EditProductDetails />}
           />
+          
+          <Route path="/admin/reviews" element={<Reviews />} />
         </Route>
       </Routes>
     </BrowserRouter>

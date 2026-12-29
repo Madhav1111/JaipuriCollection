@@ -19,10 +19,7 @@ function Dashboard() {
             <p>Luxury Admin Dashboard</p>
           </div>
 
-          <button
-            className="logout-btn"
-            onClick={handleLogout}
-          >
+          <button className="logout-btn" onClick={handleLogout}>
             Logout
           </button>
         </div>
@@ -91,6 +88,12 @@ function Dashboard() {
             <div className="icon">👑</div>
             <h3>Customers</h3>
             <p>Manage registered customers and their information.</p>
+          </Link>
+
+          <Link to="/admin/reviews" className="module-card">
+            <div className="icon">⭐</div>
+            <h3>Reviews</h3>
+            <p>Manage customer reviews, approve feedback and remove spam.</p>
           </Link>
 
           <Link to="/admin/settings" className="module-card">

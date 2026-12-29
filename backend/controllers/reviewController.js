@@ -2,7 +2,10 @@ const Review = require("../models/Review");
 const Product = require("../models/Product");
 const mongoose = require("mongoose");
 
-// GET approved reviews for a product
+// ==========================================
+// GET APPROVED REVIEWS FOR A PRODUCT
+// ==========================================
+
 const getProductReviews = async (req, res) => {
   try {
     const { productId } = req.params;
@@ -42,7 +45,10 @@ const getProductReviews = async (req, res) => {
   }
 };
 
-// CREATE customer review
+// ==========================================
+// CREATE CUSTOMER REVIEW
+// ==========================================
+
 const createReview = async (req, res) => {
   try {
     const { productId } = req.params;
@@ -99,7 +105,8 @@ const createReview = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: "Review submitted successfully. It will appear after approval.",
+      message:
+        "Review submitted successfully. It will appear after approval.",
       review,
     });
   } catch (error) {
@@ -112,7 +119,128 @@ const createReview = async (req, res) => {
   }
 };
 
+// ==========================================
+// ADMIN: GET ALL PENDING REVIEWS
+// ==========================================
+
+const getPendingReviews = async (req, res) => {
+  try {
+    const reviews = await Review.find({
+      approved: false,
+    })
+      .populate("product", "name images")
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      reviews,
+    });
+  } catch (error) {
+    console.error("Get pending reviews error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Unable to fetch pending reviews.",
+    });
+  }
+};
+
+// ==========================================
+// ADMIN: APPROVE CUSTOMER REVIEW
+// ==========================================
+
+const approveReview = async (req, res) => {
+  try {
+    const { reviewId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(reviewId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid review ID.",
+      });
+    }
+
+    const review = await Review.findById(reviewId);
+
+    if (!review) {
+      return res.status(404).json({
+        success: false,
+        message: "Review not found.",
+      });
+    }
+
+    if (review.approved) {
+      return res.status(400).json({
+        success: false,
+        message: "Review is already approved.",
+      });
+    }
+
+    review.approved = true;
+
+    await review.save();
+
+    res.status(200).json({
+      success: true,
+      message: "Review approved successfully.",
+      review,
+    });
+  } catch (error) {
+    console.error("Approve review error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Unable to approve review.",
+    });
+  }
+};
+
+// ==========================================
+// ADMIN: DELETE CUSTOMER REVIEW
+// ==========================================
+
+const deleteReview = async (req, res) => {
+  try {
+    const { reviewId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(reviewId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid review ID.",
+      });
+    }
+
+    const review = await Review.findByIdAndDelete(reviewId);
+
+    if (!review) {
+      return res.status(404).json({
+        success: false,
+        message: "Review not found.",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Review deleted successfully.",
+    });
+  } catch (error) {
+    console.error("Delete review error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Unable to delete review.",
+    });
+  }
+};
+
+// ==========================================
+// EXPORT CONTROLLERS
+// ==========================================
+
 module.exports = {
   getProductReviews,
   createReview,
+  getPendingReviews,
+  approveReview,
+  deleteReview,
 };
