@@ -1,72 +1,109 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+import API from "../../api/api";
 import "./CustomerReviews.css";
 
-function CustomerReviews() {
+function CustomerReviews({ productId }) {
   const [selectedRating, setSelectedRating] = useState(0);
   const [reviewText, setReviewText] = useState("");
+  const [customerName, setCustomerName] = useState("");
   const [selectedImage, setSelectedImage] = useState(null);
+  const [selectedFiles, setSelectedFiles] = useState([]);
+  const [reviews, setReviews] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [message, setMessage] = useState("");
 
-  const reviews = [
-    {
-      id: 1,
-      name: "Priya S.",
-      rating: 5,
-      comment:
-        "Absolutely beautiful bedsheet. The print looks even better in person!",
-      date: "2 days ago",
-      image: "/images/review1.jpg",
-    },
-    {
-      id: 2,
-      name: "Ananya M.",
-      rating: 5,
-      comment:
-        "Very soft fabric and the colours are exactly as shown.",
-      date: "1 week ago",
-      image: "/images/review2.jpg",
-    },
-  ];
+  useEffect(() => {
+    const fetchReviews = async () => {
+      try {
+        setLoading(true);
 
-  const handleSubmit = (e) => {
+        const { data } = await API.get(`/reviews/product/${productId}`);
+
+        setReviews(data.reviews || []);
+      } catch (error) {
+        console.error("Fetch reviews error:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (productId) {
+      fetchReviews();
+    }
+  }, [productId]);
+
+  const averageRating =
+    reviews.length > 0
+      ? (
+          reviews.reduce((total, review) => total + review.rating, 0) /
+          reviews.length
+        ).toFixed(1)
+      : "0.0";
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    console.log({
-      rating: selectedRating,
-      review: reviewText,
-    });
+    if (!customerName.trim() || !selectedRating || !reviewText.trim()) {
+      setMessage("Please enter your name, rating and review.");
+      return;
+    }
 
-    setSelectedRating(0);
-    setReviewText("");
+    try {
+      setSubmitting(true);
+      setMessage("");
+
+      const formData = new FormData();
+
+      formData.append("name", customerName.trim());
+      formData.append("rating", selectedRating);
+      formData.append("comment", reviewText.trim());
+
+      selectedFiles.forEach((file) => {
+        formData.append("images", file);
+      });
+
+      const { data } = await API.post(
+        `/reviews/product/${productId}`,
+        formData,
+      );
+
+      setMessage(data.message || "Review submitted for approval.");
+
+      setSelectedRating(0);
+      setReviewText("");
+      setCustomerName("");
+      setSelectedFiles([]);
+    } catch (error) {
+      console.error("Submit review error:", error);
+
+      setMessage(
+        error.response?.data?.message ||
+          "Unable to submit your review. Please try again.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <section className="customer-reviews">
-
-      {/* ================================
-          HEADING
-      ================================= */}
-
       <div className="reviews-heading">
         <p>REAL CUSTOMER EXPERIENCES</p>
-
         <h2>Customer Reviews</h2>
       </div>
 
-      {/* ================================
-          RATING SUMMARY
-      ================================= */}
-
       <div className="review-summary">
-
         <div className="overall-rating">
-          <strong>4.9</strong>
+          <strong>{averageRating}</strong>
 
           <div>
             <div className="summary-stars">
-              ★★★★★
+              {"★".repeat(Math.round(Number(averageRating)))}
             </div>
 
-            <span>186 Reviews</span>
+            <span>{reviews.length} Reviews</span>
           </div>
         </div>
 
@@ -80,61 +117,47 @@ function CustomerReviews() {
         >
           Write a Review
         </button>
-
       </div>
 
-      {/* ================================
-          WRITE REVIEW
-      ================================= */}
-
-      <form
-        id="review-form"
-        className="review-form"
-        onSubmit={handleSubmit}
-      >
-
+      <form id="review-form" className="review-form" onSubmit={handleSubmit}>
         <h3>Share Your Experience</h3>
 
-        {/* STAR RATING */}
+        <input
+          type="text"
+          placeholder="Your Name"
+          value={customerName}
+          onChange={(e) => setCustomerName(e.target.value)}
+          maxLength={60}
+          required
+        />
 
         <div className="rating-input">
-
           <span>Your Rating</span>
 
           <div className="rating-stars">
-
             {[1, 2, 3, 4, 5].map((star) => (
               <button
                 type="button"
                 key={star}
-                className={
-                  star <= selectedRating
-                    ? "selected"
-                    : ""
-                }
+                className={star <= selectedRating ? "selected" : ""}
                 onClick={() => setSelectedRating(star)}
               >
                 ★
               </button>
             ))}
-
           </div>
-
         </div>
-
-        {/* COMMENT */}
 
         <textarea
           value={reviewText}
           onChange={(e) => setReviewText(e.target.value)}
           placeholder="Tell us about your experience..."
           rows="4"
+          maxLength={1000}
+          required
         />
 
-        {/* PHOTO */}
-
         <label className="photo-upload">
-
           <span>＋</span>
 
           <div>
@@ -144,81 +167,75 @@ function CustomerReviews() {
 
           <input
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp"
             multiple
+            onChange={(e) =>
+              setSelectedFiles(Array.from(e.target.files || []).slice(0, 4))
+            }
           />
-
         </label>
+
+        {selectedFiles.length > 0 && (
+          <p>{selectedFiles.length} photo(s) selected</p>
+        )}
 
         <button
           type="submit"
           className="submit-review-btn"
-          disabled={!selectedRating || !reviewText.trim()}
+          disabled={
+            !selectedRating ||
+            !reviewText.trim() ||
+            !customerName.trim() ||
+            submitting
+          }
         >
-          Submit Review
+          {submitting ? "Submitting..." : "Submit Review"}
         </button>
 
+        {message && <p>{message}</p>}
       </form>
 
-      {/* ================================
-          REVIEWS
-      ================================= */}
-
       <div className="reviews-list">
+        {loading ? (
+          <p>Loading reviews...</p>
+        ) : reviews.length === 0 ? (
+          <p>No approved reviews yet. Be the first to share your experience!</p>
+        ) : (
+          reviews.map((review) => (
+            <article className="review-card" key={review._id}>
+              <div className="review-top">
+                <div>
+                  <h4>{review.name}</h4>
 
-        {reviews.map((review) => (
-          <article
-            className="review-card"
-            key={review.id}
-          >
-
-            <div className="review-top">
-
-              <div>
-                <h4>{review.name}</h4>
-
-                <div className="customer-stars">
-                  {"★".repeat(review.rating)}
+                  <div className="customer-stars">
+                    {"★".repeat(review.rating)}
+                  </div>
                 </div>
+
+                <span>
+                  {new Date(review.createdAt).toLocaleDateString("en-IN")}
+                </span>
               </div>
 
-              <span>{review.date}</span>
+              <p className="review-comment">{review.comment}</p>
 
-            </div>
-
-            <p className="review-comment">
-              {review.comment}
-            </p>
-
-            {review.image && (
-              <button
-                className="review-image-btn"
-                onClick={() =>
-                  setSelectedImage(review.image)
-                }
-              >
-                <img
-                  src={review.image}
-                  alt={`${review.name}'s review`}
-                />
-              </button>
-            )}
-
-          </article>
-        ))}
-
+              {review.images?.map((image, index) => (
+                <button
+                  className="review-image-btn"
+                  key={index}
+                  onClick={() => setSelectedImage(image)}
+                  type="button"
+                >
+                  <img src={image} alt={`${review.name}'s review`} />
+                </button>
+              ))}
+            </article>
+          ))
+        )}
       </div>
 
-      {/* ================================
-          IMAGE LIGHTBOX
-      ================================= */}
-
       {selectedImage && (
-        <div
-          className="review-lightbox"
-          onClick={() => setSelectedImage(null)}
-        >
-
+        <div className="review-lightbox" onClick={() => setSelectedImage(null)}>
           <button
             className="lightbox-close"
             onClick={() => setSelectedImage(null)}
@@ -231,10 +248,8 @@ function CustomerReviews() {
             alt="Customer review"
             onClick={(e) => e.stopPropagation()}
           />
-
         </div>
       )}
-
     </section>
   );
 }

@@ -68,7 +68,7 @@ function ProductPage() {
 
         <YouMayAlsoLike product={product} />
 
-        <CustomerReviews />
+        <CustomerReviews productId={product._id} />
       </main>
 
       <Footer />
