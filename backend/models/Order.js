@@ -24,6 +24,11 @@ const orderSchema = new mongoose.Schema(
       enum: ["upi", "cod"],
       required: true,
     },
+    orderStatus: {
+      type: String,
+      enum: ["pending", "confirmed", "shipped", "delivered", "cancelled"],
+      default: "pending",
+    },
 
     // Ordered products
     items: [

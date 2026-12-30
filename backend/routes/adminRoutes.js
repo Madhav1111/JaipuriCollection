@@ -12,6 +12,11 @@ const {
   deleteReview,
 } = require("../controllers/reviewController");
 
+const {
+  getAllOrders,
+  updateOrderStatus,
+} = require("../controllers/adminOrderController");
+
 const router = express.Router();
 
 // ==========================================
@@ -83,5 +88,15 @@ router.patch("/reviews/:reviewId/approve", protectAdmin, approveReview);
 
 // Delete a review
 router.delete("/reviews/:reviewId", protectAdmin, deleteReview);
+
+// ==========================================
+// ADMIN ORDER MANAGEMENT
+// ==========================================
+
+// Get all customer orders
+router.get("/orders", protectAdmin, getAllOrders);
+
+// Update order status
+router.patch("/orders/:orderId/status", protectAdmin, updateOrderStatus);
 
 module.exports = router;
