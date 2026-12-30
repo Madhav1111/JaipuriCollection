@@ -4,7 +4,9 @@ const Order = require("../models/Order");
 // Get all customer orders
 const getAllOrders = async (req, res) => {
   try {
-    const orders = await Order.find().sort({ createdAt: -1 }).select("-__v");
+    const orders = await Order.find()
+      .sort({ createdAt: -1 })
+      .select("-__v");
 
     return res.status(200).json({
       success: true,
@@ -77,7 +79,43 @@ const updateOrderStatus = async (req, res) => {
   }
 };
 
+// Delete order (Admin only)
+const deleteOrder = async (req, res) => {
+  try {
+    const { orderId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(orderId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid order ID.",
+      });
+    }
+
+    const order = await Order.findByIdAndDelete(orderId);
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: "Order not found.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Order deleted successfully.",
+    });
+  } catch (error) {
+    console.error("Delete order error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to delete order.",
+    });
+  }
+};
+
 module.exports = {
   getAllOrders,
   updateOrderStatus,
+  deleteOrder,
 };

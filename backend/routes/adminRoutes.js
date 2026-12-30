@@ -15,6 +15,7 @@ const {
 const {
   getAllOrders,
   updateOrderStatus,
+  deleteOrder,
 } = require("../controllers/adminOrderController");
 
 const router = express.Router();
@@ -57,7 +58,7 @@ router.post("/login", async (req, res) => {
       process.env.JWT_SECRET,
       {
         expiresIn: "7d",
-      }
+      },
     );
 
     res.status(200).json({
@@ -98,5 +99,8 @@ router.get("/orders", protectAdmin, getAllOrders);
 
 // Update order status
 router.patch("/orders/:orderId/status", protectAdmin, updateOrderStatus);
+
+// Delete an order
+router.delete("/orders/:orderId", protectAdmin, deleteOrder);
 
 module.exports = router;

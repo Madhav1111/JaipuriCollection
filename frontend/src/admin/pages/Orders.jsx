@@ -8,6 +8,8 @@ function Orders() {
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [updatingOrderId, setUpdatingOrderId] = useState(null);
+  const [deletingOrderId, setDeletingOrderId] = useState(null);
+  const [pendingDeleteOrder, setPendingDeleteOrder] = useState(null);
   const [activeFilter, setActiveFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [selectedOrder, setSelectedOrder] = useState(null);
@@ -108,6 +110,50 @@ function Orders() {
       );
     } finally {
       setUpdatingOrderId(null);
+    }
+  };
+
+  // Ask for delete confirmation
+  const handleDeleteOrder = (order) => {
+    setPendingDeleteOrder(order);
+  };
+
+  // Delete order permanently
+  const confirmDeleteOrder = async () => {
+    if (!pendingDeleteOrder) return;
+
+    const orderId = pendingDeleteOrder._id;
+
+    try {
+      setDeletingOrderId(orderId);
+      setMessage("");
+
+      const token = localStorage.getItem("adminToken");
+
+      const { data } = await API.delete(`/admin/orders/${orderId}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      setOrders((previous) =>
+        previous.filter((order) => order._id !== orderId),
+      );
+
+      if (selectedOrder?._id === orderId) {
+        setSelectedOrder(null);
+      }
+
+      setPendingDeleteOrder(null);
+      setMessage(data.message || "Order deleted successfully.");
+    } catch (error) {
+      console.error("Delete order error:", error);
+
+      setMessage(
+        error.response?.data?.message || "Unable to delete order.",
+      );
+    } finally {
+      setDeletingOrderId(null);
     }
   };
 
@@ -305,11 +351,24 @@ function Orders() {
                 {updatingOrderId === order._id && (
                   <span className="order-updating">Updating...</span>
                 )}
+
+                <button
+                  type="button"
+                  className="delete-order-btn"
+                  onClick={() => handleDeleteOrder(order)}
+                  disabled={deletingOrderId === order._id}
+                >
+                  {deletingOrderId === order._id
+                    ? "Deleting..."
+                    : "Delete Order"}
+                </button>
               </div>
             </article>
           ))}
         </div>
       )}
+
+      {/* ORDER DETAILS POPUP */}
 
       {selectedOrder && (
         <div
@@ -379,6 +438,66 @@ function Orders() {
             </p>
             <p>Payment status: {selectedOrder.paymentStatus}</p>
             <p>Order status: {selectedOrder.orderStatus}</p>
+          </div>
+        </div>
+      )}
+
+      {/* DELETE CONFIRMATION POPUP */}
+
+      {pendingDeleteOrder && (
+        <div
+          className="order-details-overlay"
+          onClick={() => {
+            if (!deletingOrderId) {
+              setPendingDeleteOrder(null);
+            }
+          }}
+        >
+          <div
+            className="order-details-popup delete-order-popup"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-order-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              className="order-details-close"
+              onClick={() => setPendingDeleteOrder(null)}
+              disabled={!!deletingOrderId}
+            >
+              ×
+            </button>
+
+            <p className="orders-eyebrow">ORDER MANAGEMENT</p>
+
+            <h2 id="delete-order-title">Delete This Order?</h2>
+
+            <p>
+              Are you sure you want to permanently delete order #
+              {pendingDeleteOrder._id.slice(-8).toUpperCase()}?
+            </p>
+
+            <p>This action cannot be undone.</p>
+
+            <div className="delete-order-actions">
+              <button
+                type="button"
+                className="confirm-delete-order-btn"
+                onClick={confirmDeleteOrder}
+                disabled={!!deletingOrderId}
+              >
+                {deletingOrderId ? "Deleting..." : "Yes, Delete Order"}
+              </button>
+
+              <button
+                type="button"
+                className="cancel-delete-order-btn"
+                onClick={() => setPendingDeleteOrder(null)}
+                disabled={!!deletingOrderId}
+              >
+                Keep Order
+              </button>
+            </div>
           </div>
         </div>
       )}
