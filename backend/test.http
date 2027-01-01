@@ -1,9 +1,7 @@
-
-### UPDATE ORDER STATUS
-PATCH http://localhost:9000/api/admin/orders/6b32a28b60e2bb0bded4ae3a/status
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZhODgzYjFmYTM1M2M1NmIzOTBkZGFlNSIsImVtYWlsIjoiYWRtaW5AamFpcHVyaWNvbGxlY3Rpb25zLmNvbSIsImlhdCI6MTc5ODQ4NDE0MiwiZXhwIjoxNzk5MDg4OTQyfQ.-2KEIK5CiEfzqXIRIWC-myQQdNuAEnDe7VhyEKsrHwE
+### FORGOT CUSTOMER PASSWORD
+POST http://localhost:9000/api/customers/forgot-password
 Content-Type: application/json
 
 {
-  "status": "confirmed"
+  "email": "madhav.dhirrockstar@gmail.com"
 }
