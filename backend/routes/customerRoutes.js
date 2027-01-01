@@ -5,7 +5,6 @@ const {
   loginCustomer,
   getCustomerProfile,
   updateCustomerProfile,
-  forgotCustomerPassword,
 } = require("../controllers/customerController");
 
 const protectCustomer = require("../middleware/customerAuthMiddleware");
@@ -21,9 +20,6 @@ router.post("/register", registerCustomer);
 
 // Customer login
 router.post("/login", loginCustomer);
-
-// Forgot password
-router.post("/forgot-password", forgotCustomerPassword);
 
 // ==========================================
 // CUSTOMER PROFILE

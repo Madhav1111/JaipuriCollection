@@ -1,8 +1,6 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const Customer = require("../models/Customer");
-const crypto = require("crypto");
-const sendEmail = require("../utils/emailService");
 
 // ==========================================
 // CUSTOMER REGISTRATION
@@ -20,7 +18,6 @@ const registerCustomer = async (req, res) => {
     }
 
     const normalizedEmail = email.trim().toLowerCase();
-
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!emailRegex.test(normalizedEmail)) {
@@ -66,7 +63,7 @@ const registerCustomer = async (req, res) => {
       process.env.JWT_SECRET,
       {
         expiresIn: "7d",
-      },
+      }
     );
 
     return res.status(201).json({
@@ -136,7 +133,7 @@ const loginCustomer = async (req, res) => {
       process.env.JWT_SECRET,
       {
         expiresIn: "7d",
-      },
+      }
     );
 
     return res.status(200).json({
@@ -240,7 +237,7 @@ const updateCustomerProfile = async (req, res) => {
       {
         new: true,
         runValidators: true,
-      },
+      }
     );
 
     if (!customer) {
@@ -270,131 +267,13 @@ const updateCustomerProfile = async (req, res) => {
   }
 };
 
-
-// ==========================================
-// FORGOT CUSTOMER PASSWORD
-// ==========================================
-
-const forgotCustomerPassword = async (req, res) => {
-  try {
-    const { email } = req.body;
-
-    if (!email || typeof email !== "string") {
-      return res.status(400).json({
-        success: false,
-        message: "Please provide a valid email address.",
-      });
-    }
-
-    const normalizedEmail = email.trim().toLowerCase();
-
-    const genericMessage =
-      "If an account exists with this email, a password reset link will be sent.";
-
-    const customer = await Customer.findOne({
-      email: normalizedEmail,
-    });
-
-    // Same response whether account exists or not
-    if (!customer) {
-      return res.status(200).json({
-        success: true,
-        message: genericMessage,
-      });
-    }
-
-    // Generate a secure random token
-    const resetToken = crypto.randomBytes(32).toString("hex");
-
-    // Store only the hashed token
-    const hashedToken = crypto
-      .createHash("sha256")
-      .update(resetToken)
-      .digest("hex");
-
-    customer.resetPasswordToken = hashedToken;
-
-    // Token expires after 15 minutes
-    customer.resetPasswordExpires = new Date(
-      Date.now() + 15 * 60 * 1000
-    );
-
-    await customer.save();
-
-    // Frontend URL should be configured in backend .env
-    const frontendUrl = process.env.FRONTEND_URL;
-
-    if (!frontendUrl) {
-      throw new Error("FRONTEND_URL is not configured.");
-    }
-
-    const resetLink =
-      `${frontendUrl.replace(/\/$/, "")}/reset-password?token=${resetToken}`;
-
-    // Send reset email
-    await sendEmail({
-      to: customer.email,
-      subject: "Reset Your Jaipuri Collection Password",
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 30px;">
-          <h2>Reset Your Password</h2>
-
-          <p>Hello ${customer.name},</p>
-
-          <p>
-            We received a request to reset your Jaipuri Collection account password.
-          </p>
-
-          <p>
-            Click the button below to create a new password.
-          </p>
-
-          <a
-            href="${resetLink}"
-            style="
-              display: inline-block;
-              padding: 12px 24px;
-              background: #8b1745;
-              color: #ffffff;
-              text-decoration: none;
-              border-radius: 6px;
-            "
-          >
-            Reset Password
-          </a>
-
-          <p>This link expires in 15 minutes.</p>
-
-          <p>
-            If you did not request this, you can safely ignore this email.
-          </p>
-
-          <p>Jaipuri Collection Team</p>
-        </div>
-      `,
-    });
-
-    return res.status(200).json({
-      success: true,
-      message: genericMessage,
-    });
-  } catch (error) {
-    console.error("Forgot password error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Unable to process your request. Please try again.",
-    });
-  }
-};
-
 // ==========================================
 // EXPORTS
 // ==========================================
+
 module.exports = {
   registerCustomer,
   loginCustomer,
   getCustomerProfile,
   updateCustomerProfile,
-  forgotCustomerPassword,
 };
